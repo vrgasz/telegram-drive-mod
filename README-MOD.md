@@ -84,3 +84,28 @@ APK hasil build perlu ditandatangani dengan keystore sendiri sebelum
 diinstal; tanda tangan yang berbeda dari versi ori berarti versi ori harus
 di-uninstall dulu (data aplikasi terhapus, login ulang). Lihat juga
 `Docs/ANDROID_SIDELOAD_RELEASE.md` untuk catatan rilis Android aslinya.
+
+## Build lewat GitHub Actions (sudah berhasil)
+
+Repo: https://github.com/vrgasz/telegram-drive-mod
+Workflow `.github/workflows/build-android.yml` membangun APK arm64 di
+server GitHub (Node 22, Rust 1.93.1, JDK 17, Android SDK/NDK) dan
+mempublikasikannya ke release `android-mod-latest`:
+https://github.com/vrgasz/telegram-drive-mod/releases/download/android-mod-latest/TelegramDrive-Mod.apk
+
+Build pertama yang berhasil: run 51951205391 (26 Des 2026), APK 56 MB,
+hanya lib/arm64-v8a.
+
+Catatan penting:
+- Modul `app/src-tauri/src/jni_cache.rs` ditulis sendiri karena modul
+  aslinya tidak dipublikasikan upstream. Proyek Android hasil
+  `tauri android init` juga polos, tanpa kustomisasi Kotlin privat
+  pembuat aslinya (mis. metode statis MainActivity untuk autentikasi
+  perangkat, share-sheet, transfer latar). Fitur yang bergantung pada
+  kustomisasi itu bisa gagal di runtime; fungsi inti file/Pesan
+  Tersimpan diharapkan jalan, tapi belum dites di HP.
+- APK ditandatangani keystore debug yang dibuat baru di runner
+  (secret keystore belum diisi), jadi tanda tangannya berbeda dari APK
+  ori/versi HP dan dari build berikutnya: uninstall dulu sebelum
+  instal. Isi secret ANDROID_KEYSTORE_BASE64 dkk. agar tanda tangan
+  stabil antar-build.
