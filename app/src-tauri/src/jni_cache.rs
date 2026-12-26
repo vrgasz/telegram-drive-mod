@@ -6,7 +6,7 @@
 //! menyimpan ClassLoader dan class MainActivity sebagai global ref, lalu
 //! mengambilnya kembali dari thread mana pun.
 
-use jni::objects::GlobalRef;
+use jni::objects::{GlobalRef, JClass};
 use std::sync::OnceLock;
 
 static CLASS_LOADER: OnceLock<GlobalRef> = OnceLock::new();
@@ -29,6 +29,11 @@ pub fn get_class_loader() -> Option<GlobalRef> {
 }
 
 /// Ambil class MainActivity yang tersimpan, bila sudah diinisialisasi.
-pub fn get_main_activity_jclass() -> Option<GlobalRef> {
-    MAIN_ACTIVITY_CLASS.get().cloned()
+///
+/// Aman memakai lifetime `'static`: referensinya adalah JNI global ref yang
+/// disimpan di `OnceLock` dan tidak pernah dibebaskan selama proses hidup.
+pub fn get_main_activity_jclass() -> Option<JClass<'static>> {
+    MAIN_ACTIVITY_CLASS
+        .get()
+        .map(|global| unsafe { JClass::from_raw(global.as_raw()) })
 }
