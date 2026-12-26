@@ -98,7 +98,32 @@ jobs:
 
       - name: Build APK release arm64
         working-directory: app
-        run: npm run tauri -- android build --apk --target aarch64
+        run: |
+          set -o pipefail
+          npm run tauri -- android build --apk --target aarch64 2>&1 | tee "$RUNNER_TEMP/build.log"
+
+      - name: Upload log build bila gagal
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: ${{ runner.temp }}/build.log
+          if-no-files-found: ignore
+
+      - name: Tampilkan ekor log build bila gagal
+        if: failure()
+        run: |
+          tail -n 60 "$RUNNER_TEMP/build.log" > "$RUNNER_TEMP/tail.txt" || true
+          python3 - <<'PY'
+          import os
+          p = os.path.join(os.environ["RUNNER_TEMP"], "tail.txt")
+          try:
+              text = open(p, errors="replace").read()
+          except OSError:
+              text = "(log tidak tersedia)"
+          esc = text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+          print(f"::error title=Ekor log build::{esc}")
+          PY
 
       - name: Siapkan keystore
         env:
